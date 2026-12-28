@@ -4,7 +4,7 @@ An AI-powered business analysis system that uses Retrieval-Augmented Generation 
 
 ## Overview
 
-The Business Failure Analysis (BFA) RAG Agent helps users understand business performance by analyzing company reports and extracting relevant information from them.
+The Business Failure Analysis (BFA) RAG Agent helps users understand business performance by analyzing company reports and extracting relevant information.
 
 Users can upload business reports and ask natural-language questions about revenue decline, customer retention, operational costs, delivery performance, customer complaints, and other business metrics.
 
@@ -16,9 +16,9 @@ The system retrieves relevant information from the selected company's documents 
 - **RAG-Based Question Answering:** Retrieve relevant information from uploaded documents to answer user questions.
 - **Multi-Company Support:** Maintain separate document records for different companies using company-specific metadata.
 - **Business Performance Analysis:** Analyze revenue trends, order volume, customer retention, operational costs, and customer complaints.
-- **Natural Language Queries:** Ask business-related questions without needing predefined query formats.
+- **Natural Language Queries:** Ask business-related questions without predefined query formats.
 - **Context-Aware Responses:** Generate answers using retrieved document information.
-- **Session Isolation:** Separate browser sessions and company-specific chat contexts to reduce conversation overlap.
+- **Session Isolation:** Use browser-generated session identifiers and company-specific chat contexts to reduce conversation overlap.
 - **Missing Data Handling:** Return clear messages when relevant company records or supporting evidence are unavailable.
 
 ## Technology Stack
@@ -37,12 +37,12 @@ The system retrieves relevant information from the selected company's documents 
 
 1. **Document Upload:** The user selects a company and uploads a business report.
 2. **Text Extraction:** The workflow extracts text from the uploaded document.
-3. **Document Processing:** The extracted content is divided into smaller chunks and converted into vector embeddings.
-4. **Vector Storage:** Document embeddings and metadata are stored in Qdrant.
+3. **Document Processing:** Extracted content is divided into smaller chunks and converted into vector embeddings.
+4. **Vector Storage:** Document embeddings and company-specific metadata are stored in Qdrant.
 5. **User Query:** The user submits a business-related question through the chat interface.
 6. **Information Retrieval:** The workflow retrieves relevant document chunks using semantic search and company-specific metadata filters.
-7. **AI Response:** Gemini uses the retrieved information to generate a relevant, evidence-based answer.
-8. **Response Display:** The answer is returned to the frontend.
+7. **AI Response:** Gemini uses the retrieved information to generate a relevant response.
+8. **Response Display:** The generated answer is returned to the frontend.
 
 ## Example Use Case
 
@@ -58,24 +58,27 @@ The agent retrieves relevant information from ACME Ltd.'s uploaded report and us
 
 ## Project Structure
 
-```text
 Business-Failure-Analysis-RAG-Agent/
 │
-├── workflows/
-│   └── business-failure-analyzer.json
+├── Frontend/
+│   └── BusinessFailureAnalyzer-web-interface.html
 │
-├── frontend/
-│   └── index.html
+├── Workflow/
+│   └── BusinessFailureAnalyzerWorkflow.json
 │
-├── sample-data/
-│   ├── ACME_Ltd_Demo_Q1_2026.txt
-│   └── Nova_Retail_Q1_2026.pdf
+├── SampleData/
+│   ├── ACME-Ltd_Q1_2026_Demo_Report.txt
+│   └── Nova_Retail_Q1_2026_Demo_Report.pdf
 │
-├── screenshots/
+├── Screenshot/
+│   ├── AgentReply&Working.png
+│   ├── ChatWorkflow.png
+│   ├── Qdrant.png
+│   ├── UploadWorkflow.png
+│   └── WebInterface.png
 │
-├── README.md
-└── .gitignore
-```
+├── .gitignore
+└── README.md
 
 ## Local Setup
 
@@ -91,13 +94,8 @@ Business-Failure-Analysis-RAG-Agent/
 
 Run Qdrant using Docker:
 
-```bash
-docker run -d \
-  --name qdrant \
-  -p 6333:6333 \
-  -p 6334:6334 \
-  -v qdrant_data:/qdrant/storage \
-  qdrant/qdrant
+```powershell
+docker run -d --name qdrant -p 6333:6333 -p 6334:6334 -v qdrant_data:/qdrant/storage --restart unless-stopped qdrant/qdrant
 ```
 
 Qdrant dashboard:
@@ -110,13 +108,8 @@ http://localhost:6333/dashboard
 
 Run n8n locally using Docker:
 
-```bash
-docker run -d \
-  --name n8n \
-  -p 5678:5678 \
-  -v n8n_data:/home/node/.n8n \
-  --restart unless-stopped \
-  docker.n8n.io/n8nio/n8n
+```powershell
+docker run -d --name n8n -p 5678:5678 -v n8n_data:/home/node/.n8n --restart unless-stopped docker.n8n.io/n8nio/n8n
 ```
 
 Open n8n:
@@ -127,17 +120,24 @@ http://localhost:5678
 
 ### 3. Configure the Workflow
 
-1. Import the workflow JSON into n8n.
-2. Configure the required Gemini, Qdrant, and PDF.co credentials.
+1. Import `Workflow/BusinessFailureAnalyzerWorkflow.json` into n8n.
+2. Configure the required Google Gemini, Qdrant, and PDF.co credentials.
 3. Verify the Qdrant connection and collection configuration.
-4. Activate the workflow.
-5. Configure the frontend webhook URLs to match the imported workflow.
+4. Ensure the required Qdrant collection is available.
+5. Activate the workflow.
+6. Configure the frontend webhook URLs to match the webhook paths in the imported workflow.
 
 ### 4. Run the Frontend
 
-Open `frontend/index.html` in a browser after configuring the webhook URLs.
+Open the following file in a web browser:
 
-Upload a company report, select the corresponding company, and start asking questions.
+```text
+Frontend/BusinessFailureAnalyzer-web-interface.html
+```
+
+Make sure the n8n workflow is active and the frontend webhook URLs are configured correctly.
+
+Upload a company report, select the corresponding company, and start asking business-related questions.
 
 ## Data Isolation
 
@@ -151,13 +151,13 @@ Browser-generated session identifiers are also used to separate chat contexts.
 
 ## Screenshots
 
-There are screenshots of the following in screenshot folder :
+The `Screenshot/` folder contains screenshots demonstrating:
 
 - Frontend interface
-- n8n workflow
+- n8n upload workflow
+- n8n chat workflow
 - Qdrant collection
-- Successful ACME Ltd. analysis response
-- Company-specific retrieval test
+- Successful business analysis response
 
 ## Future Improvements
 
@@ -172,5 +172,6 @@ There are screenshots of the following in screenshot folder :
 
 - This project is currently designed for local demonstration.
 - Sample company reports contain fictional business data.
-- API keys and credentials should be configured locally and must never be committed to GitHub.
+- API keys and credentials must be configured locally and should never be committed to GitHub.
 - Responses depend on the information available in the uploaded documents.
+- The exported workflow does not include working credential connections; configure your own credentials after importing it.
