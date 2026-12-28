@@ -57,14 +57,14 @@ The system retrieves relevant information from the selected company's documents 
 The agent retrieves relevant information from ACME Ltd.'s uploaded report and uses the available figures to explain the factors contributing to the decline.
 
 ## Project Structure
-
+```
 Business-Failure-Analysis-RAG-Agent/
 │
 ├── Frontend/
-│   └── BusinessFailureAnalyzer-web-interface.html
+│   └── BusinessFailureAnalysis-web-interface.html
 │
 ├── Workflow/
-│   └── BusinessFailureAnalyzerWorkflow.json
+│   └── BusinessFailureAnalysisWorkflow.json
 │
 ├── SampleData/
 │   ├── ACME-Ltd_Q1_2026_Demo_Report.txt
@@ -79,7 +79,7 @@ Business-Failure-Analysis-RAG-Agent/
 │
 ├── .gitignore
 └── README.md
-
+```
 ## Local Setup
 
 ### Prerequisites
@@ -120,7 +120,7 @@ http://localhost:5678
 
 ### 3. Configure the Workflow
 
-1. Import `Workflow/BusinessFailureAnalyzerWorkflow.json` into n8n.
+1. Import `Workflow/BusinessFailureAnalysisWorkflow.json` into n8n.
 2. Configure the required Google Gemini, Qdrant, and PDF.co credentials.
 3. Verify the Qdrant connection and collection configuration.
 4. Ensure the required Qdrant collection is available.
@@ -132,7 +132,7 @@ http://localhost:5678
 Open the following file in a web browser:
 
 ```text
-Frontend/BusinessFailureAnalyzer-web-interface.html
+Frontend/BusinessFailureAnalysis-web-interface.html
 ```
 
 Make sure the n8n workflow is active and the frontend webhook URLs are configured correctly.
