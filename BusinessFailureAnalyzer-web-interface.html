@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4f8ff">
+<title>Business Failure Analyzer</title>
+<style>
+:root{--ink:#101f43;--muted:#64748b;--blue:#0755d9;--blue2:#0647bb;--line:#dce5f4;--soft:#edf4ff;--page:#eaf2ff;--white:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);background:linear-gradient(180deg,#e8f1ff 0,#f4f8ff 220px,#f7f9fd 100%)}button,input,select{font:inherit}
+.app{width:min(1500px,calc(100% - 56px));margin:0 auto;padding:24px 0 30px}
+.topbar{display:flex;align-items:center;gap:18px;min-height:64px;padding:0 8px 18px;border-bottom:1px solid #d7e2f2}
+.brand-icon{width:48px;height:48px;display:grid;place-items:center;color:#0755d9;flex:none}.brand-icon svg{width:46px;height:46px}
+.brand-title{margin:0;font-size:22px;line-height:1.15;letter-spacing:-.65px;font-weight:780;color:#0d1e49}.brand-sub{margin:5px 0 0;font-size:12px;color:#1c376c}
+.layout{display:grid;grid-template-columns:minmax(330px,440px) minmax(0,1fr);gap:16px;margin-top:22px;align-items:stretch}
+.panel{background:rgba(255,255,255,.96);border:1px solid #dce6f5;border-radius:20px;box-shadow:0 12px 34px rgba(40,76,135,.07);overflow:hidden;min-width:0}
+.sidebar-intro{display:flex;gap:16px;align-items:center;padding:25px 26px 22px;background:linear-gradient(110deg,#f1f6ff,#eaf2ff)}
+.intro-icon{width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:16px;background:#103cba;color:white;box-shadow:0 7px 16px #174db72b}.intro-icon svg{width:27px;height:27px}
+.sidebar-intro h2{margin:0;font-size:18px;letter-spacing:-.35px;font-weight:760}.sidebar-intro p{margin:7px 0 0;color:#31466e;font-size:12.5px;line-height:1.55}
+.upload-content{padding:20px 26px 23px}
+.section-title{margin:0;font-size:17px;font-weight:760;letter-spacing:-.25px}
+.field-label{display:block;margin:17px 0 7px;font-size:12px;font-weight:720;color:#1c2e54}
+input:not([type=file]),select{width:100%;height:43px;padding:0 12px;border:1px solid #d6dfed;border-radius:10px;background:#fff;color:var(--ink);outline:none;font-size:13px}
+input:focus,select:focus{border-color:#83a7ed;box-shadow:0 0 0 3px #1d5dd015}
+.file-drop{min-height:142px;margin-top:15px;padding:16px 12px;border:1.5px dashed #b9cbea;border-radius:14px;background:#f8faff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;transition:.15s}
+.file-drop:hover{border-color:#6f99e6;background:#f2f7ff}
+.file-drop svg{width:38px;height:38px;color:#0755d9;margin-bottom:7px}
+.file-drop strong{font-size:13px;font-weight:750}.file-drop span{font-size:12px;color:#42577f;margin-top:4px}.file-drop small{font-size:11px;color:#71819c;margin-top:7px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.two-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.primary{height:45px;border:0;border-radius:10px;background:linear-gradient(180deg,#1262e7,#064bc5);color:#fff;font-size:13px;font-weight:740;cursor:pointer;box-shadow:0 6px 14px #0755d925;transition:background .15s,transform .15s}
+.primary:hover{background:#0647b8}.primary:active{transform:translateY(1px)}.primary:disabled{opacity:.58;cursor:wait}
+.upload-btn{width:100%;margin-top:17px}
+.status{min-height:18px;margin-top:8px;color:#64748b;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.workspace{margin-top:15px;padding:10px 12px;border-radius:9px;background:#f6f9ff;border:1px solid #e6edf8;display:flex;justify-content:space-between;gap:8px;font-size:11px}
+.workspace span:first-child{color:#71809a}.workspace strong{font-size:11px;color:#244b9b;overflow-wrap:anywhere;text-align:right}
+.demo-note{margin-top:16px;padding:10px 12px;border-radius:9px;background:#f5f8fe;border:1px solid #e5edf8;color:#66758e;font-size:10.5px;line-height:1.5}
+.chat{display:flex;flex-direction:column;min-height:700px;padding:0 25px 22px}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:23px 2px 18px;border-bottom:1px solid #e2e8f1}
+.chat-head h2{margin:0;font-size:17px;font-weight:760;letter-spacing:-.2px}
+.chat-head p{margin:5px 0 0;font-size:11.5px;color:#71809a}
+.chat-state{font-size:10.5px;color:#60718c;white-space:nowrap}
+.messages{display:flex;flex:1;flex-direction:column;gap:17px;min-height:360px;max-height:570px;padding:23px 2px;overflow:auto}
+.message-row{display:flex;align-items:flex-start;gap:11px;max-width:100%}
+.message-row.user-row{justify-content:flex-end}
+.avatar{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:50%;background:#0755d9;color:white}
+.avatar svg{width:19px;height:19px}
+.bubble{max-width:min(88%,760px);padding:14px 17px;border-radius:15px;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.assistant-bubble{background:linear-gradient(110deg,#f1f5fc,#edf2fb);border:1px solid #e5ebf5;color:#142345;border-bottom-left-radius:5px}
+.user-bubble{background:#eaf2ff;border:1px solid #d8e6ff;color:#143a7e;border-bottom-right-radius:5px}
+.composer{display:flex;gap:12px;align-items:center;padding-top:15px;border-top:1px solid #dfe6f0}
+.composer input{height:52px;flex:1;min-width:0;border-radius:13px;padding:0 16px;font-size:13px}
+.send{height:52px;min-width:108px;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:9px}
+.send svg{width:17px;height:17px}
+.chat-status{margin-top:7px;min-height:17px}
+@media(max-width:900px){.app{width:min(100% - 30px,720px)}.layout{grid-template-columns:1fr}.chat{min-height:570px}.messages{max-height:440px}}
+@media(max-width:520px){.app{width:calc(100% - 20px);padding-top:14px}.topbar{gap:10px}.brand-title{font-size:17px}.brand-sub{font-size:10px}.brand-icon{width:38px}.brand-icon svg{width:38px}.sidebar-intro{padding:19px}.upload-content{padding:18px 19px}.chat{padding:0 15px 17px;min-height:530px}.chat-head{padding-top:18px}.messages{min-height:300px}.bubble{max-width:92%;padding:11px 13px}.avatar{width:32px;height:32px}.composer{gap:7px}.composer input{height:47px}.send{height:47px;min-width:76px;padding:0 10px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar">
+    <div class="brand-icon" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 41V27M17 41V20M29 41V12M41 41V5"/><path d="m5 21 12-9 9 3L42 2"/><path d="M31 2h11v11"/>
+      </svg>
+    </div>
+    <div><h1 class="brand-title">Business Failure Analysis</h1><p class="brand-sub">Business analysis workspace</p></div>
+  </header>
+
+  <section class="layout">
+    <aside class="panel">
+      <div class="sidebar-intro">
+        <div class="intro-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h10l4 4V20H5z"/><path d="M15 4.5V9h4M8 13h8M8 16.5h8"/></svg>
+        </div>
+        <div><h2>Analyze Business Performance</h2><p>Upload reports and ask questions about company performance, revenue trends and more.</p></div>
+      </div>
+
+      <div class="upload-content">
+        <h2 class="section-title">Upload Business Report</h2>
+        <form id="upload">
+          <label class="file-drop" for="file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.4-8A6 6 0 0 1 18 8a4 4 0 0 1 .5 8H15"/><path d="m9 13 3-3 3 3M12 10v10"/></svg>
+            <strong id="filePrompt">Drag &amp; drop your file here</strong>
+            <span>or click to browse</span>
+            <small>Supports: PDF, DOCX, TXT</small>
+          </label>
+          <input id="file" name="file" type="file" accept=".pdf,.docx,.txt" required>
+
+          <label class="field-label" for="company">Company ID</label>
+          <input id="company" placeholder="e.g. acme-ltd" autocomplete="off" spellcheck="false">
+          <button id="save" class="primary" type="button" style="width:100%;margin-top:9px">Save workspace</button>
+          <div id="companyStatus" class="status" role="status" aria-live="polite"></div>
+
+          <div class="two-fields">
+            <div><label class="field-label" for="year">Reporting Year</label><select id="year"><option>2026</option><option>2025</option><option>2024</option><option>2023</option><option>2022</option></select></div>
+            <div><label class="field-label" for="quarter">Reporting Quarter</label><select id="quarter"><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select></div>
+          </div>
+          <button class="primary upload-btn" id="uploadBtn" type="submit">Upload Report</button>
+          <div id="uploadStatus" class="status" role="status" aria-live="polite"></div>
+        </form>
+        <div class="workspace"><span>Active workspace</span><strong id="activeCompany">Not set</strong></div>
+        <div class="demo-note">Demo environment: company ID and browser session are stored in this browser. This is not user authentication. Do not upload confidential records.</div>
+      </div>
+    </aside>
+
+    <section class="panel chat" aria-label="Business analyst chat">
+      <div class="chat-head">
+        <div><h2>Business Analyst</h2><p>Ask questions about the reports in your active workspace.</p></div>
+        <span class="chat-state">Ready for questions</span>
+      </div>
+      <div id="messages" class="messages" aria-live="polite" aria-label="Conversation">
+        <div class="message-row">
+          <div class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v12H8l-4 3z"/><path d="M8 9h8M8 13h5"/></svg></div>
+          <div class="bubble assistant-bubble">Hello! Upload a report, then ask me about revenue changes, sales performance, operating costs, customer experience, or business risks.</div>
+        </div>
+      </div>
+      <form id="chatForm" class="composer">
+        <input id="question" placeholder="Ask a question about your business…" autocomplete="off" required aria-label="Your question">
+        <button id="send" class="primary send" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Send</button>
+      </form>
+      <div id="chatStatus" class="status chat-status" role="status" aria-live="polite"></div>
+    </section>
+  </section>
+</main>
+<script>
+  // Keep these aligned with the production webhook paths in the existing n8n workflow.
+  const UPLOAD_WEBHOOK_URL = 'http://localhost:5678/webhook/bfa-upload';
+  const CHAT_WEBHOOK_URL = 'http://localhost:5678/webhook/bfa-chat';
+  const $ = id => document.getElementById(id);
+
+  let companyId = (localStorage.getItem('bfa_company_id') || '').trim();
+  let bfaClientId = localStorage.getItem('bfa_client_id');
+  if (!bfaClientId) {
+    bfaClientId = (window.crypto && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `client-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem('bfa_client_id', bfaClientId);
+  }
+
+  function refreshWorkspace() {
+    $('company').value = companyId;
+    $('activeCompany').textContent = companyId || 'Not set';
+    $('companyStatus').textContent = companyId ? 'Workspace saved in this browser.' : 'Enter a company ID and save your workspace.';
+  }
+
+  function addMessage(role, content) {
+    const row = document.createElement('div');
+    row.className = `message-row ${role === 'user' ? 'user-row' : ''}`;
+    if (role !== 'user') {
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = 'B';
+      row.appendChild(avatar);
+    }
+    const bubble = document.createElement('div');
+    bubble.className = `bubble ${role === 'user' ? 'user-bubble' : 'assistant-bubble'}`;
+    bubble.textContent = String(content);
+    row.appendChild(bubble);
+    $('messages').appendChild(row);
+    $('messages').scrollTop = $('messages').scrollHeight;
+  }
+
+  $('save').addEventListener('click', () => {
+    const entered = $('company').value.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9_-]{1,49}$/.test(entered)) {
+      $('companyStatus').textContent = 'Use 2–50 characters: lowercase letters, numbers, hyphens, or underscores.';
+      return;
+    }
+    const changed = entered !== companyId;
+    companyId = entered;
+    localStorage.setItem('bfa_company_id', companyId);
+    refreshWorkspace();
+    if (changed) {
+      $('messages').replaceChildren();
+      addMessage('assistant', `Workspace changed to ${companyId}. Ask a question about this company's uploaded reports.`);
+      $('chatStatus').textContent = '';
+    }
+  });
+
+  $('file').addEventListener('change', () => {
+    const file = $('file').files[0];
+    $('filePrompt').textContent = file ? file.name : 'Drag & drop your file here';
+  });
+
+  $('upload').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!companyId) { $('uploadStatus').textContent = 'Save a company ID first.'; return; }
+    const file = $('file').files[0];
+    if (!file) { $('uploadStatus').textContent = 'Choose a report to upload.'; return; }
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['pdf','docx','txt'].includes(ext)) { $('uploadStatus').textContent = 'Supported formats are PDF, DOCX, and TXT.'; return; }
+
+    const button = $('uploadBtn');
+    button.disabled = true;
+    $('uploadStatus').textContent = 'Uploading report…';
+    const form = new FormData();
+    form.append('company_id', companyId);
+    form.append('file', file);
+    form.append('year', $('year').value);
+    form.append('quarter', $('quarter').value);
+    try {
+      const response = await fetch(UPLOAD_WEBHOOK_URL, {method:'POST', body:form});
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.message || body.error || `Upload failed (${response.status})`);
+      $('uploadStatus').textContent = body.message || 'Upload request received. Check the n8n execution to confirm processing.';
+    } catch (error) {
+      $('uploadStatus').textContent = `${error.message} — check the webhook URL, CORS settings, and n8n execution.`;
+    } finally { button.disabled = false; }
+  });
+
+  $('chatForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const question = $('question').value.trim();
+    if (!question) return;
+    if (!companyId) { $('chatStatus').textContent = 'Save a company ID first.'; return; }
+    addMessage('user', question);
+    $('question').value = '';
+    $('send').disabled = true;
+    $('chatStatus').textContent = 'Analyzing your question…';
+    try {
+      const response = await fetch(CHAT_WEBHOOK_URL, {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          company_id:companyId,
+          session_id:`bfa-${companyId}-${bfaClientId}`,
+          chatInput:question,
+          question
+        })
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || body.error || `Request failed (${response.status})`);
+      const answer = body.reply || body.output || body.answer || body.response || body.text || JSON.stringify(body);
+      addMessage('assistant', answer);
+      $('chatStatus').textContent = '';
+    } catch (error) {
+      $('chatStatus').textContent = `${error.message} — check the webhook URL, CORS settings, and n8n execution.`;
+    } finally {
+      $('send').disabled = false;
+      $('question').focus();
+    }
+  });
+
+  refreshWorkspace();
+</script>
+</body>
+</html>

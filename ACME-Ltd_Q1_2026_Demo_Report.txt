@@ -1,0 +1,58 @@
+ACME LTD — DEMO BUSINESS PERFORMANCE REPORT
+Reporting period: Q1 2026
+Company ID: acme-ltd
+Currency: INR
+Note: This is fictional sample data created for testing the Business Failure Analyzer.
+
+1. EXECUTIVE SUMMARY
+ACME Ltd is a fictional mid-sized consumer goods distributor. During Q1 2026, revenue declined compared with the previous quarter. The main issues were lower order volume, a weaker repeat-purchase rate, rising delivery costs, and slower collections from customers.
+
+2. SALES PERFORMANCE
+Q1 2026 revenue: INR 42,00,000
+Previous quarter revenue: INR 50,00,000
+Revenue change: -16%
+Number of orders: 1,120
+Previous quarter orders: 1,300
+Average order value: INR 3,750
+New customers acquired: 84
+Repeat purchase rate: 31%
+Previous repeat purchase rate: 38%
+
+The largest revenue decline came from the western region, where sales fell by 22%. The northern region remained nearly flat. The top product category, Home Essentials, contributed 44% of revenue, but its sales fell by 18%.
+
+3. COSTS AND PROFITABILITY
+Cost of goods sold: INR 25,20,000
+Delivery and logistics cost: INR 6,30,000
+Marketing spend: INR 4,80,000
+Employee and operating expenses: INR 5,10,000
+Estimated operating profit: INR 60,000
+Estimated operating margin: 1.4%
+
+Delivery cost increased by 19% quarter over quarter, mainly because of more split shipments and fuel surcharges. Marketing spend increased by 12%, but new customer acquisition grew by only 4%.
+
+4. CUSTOMER AND OPERATIONS
+Customer complaints: 146, up from 103 in the previous quarter.
+On-time delivery rate: 82%, down from 91%.
+Product return rate: 8.5%, up from 6.2%.
+Average time to resolve a complaint: 4.8 days.
+
+The most common complaints concerned delayed deliveries, damaged packaging, and stock-outs. Inventory records show that three high-demand products were unavailable for a combined 17 days during the quarter.
+
+5. REGIONAL PERFORMANCE
+West: revenue INR 15,00,000; down 22% quarter over quarter.
+North: revenue INR 12,50,000; down 2%.
+South: revenue INR 9,00,000; down 14%.
+East: revenue INR 5,50,000; down 19%.
+
+6. MANAGEMENT OBSERVATIONS
+The sales team reports that competitors offered discounts on two major product categories. ACME did not match all discounts because gross margins were already under pressure. Several large customers also delayed repeat orders due to delivery reliability concerns.
+
+7. QUESTIONS FOR ANALYSIS
+- What are the strongest evidence-based reasons for the revenue decline?
+- Which region and product category need the most attention?
+- How are delivery problems affecting repeat purchases and customer complaints?
+- Which cost categories are putting the most pressure on profitability?
+- Recommend three practical actions for the next quarter.
+- Identify any conclusions that cannot be established from this report alone.
+
+END OF DEMO REPORT

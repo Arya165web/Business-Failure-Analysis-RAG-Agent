@@ -1,0 +1,985 @@
+{
+  "name": "BusinessFailureAnalyzer",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "BUSINESS FAILURE ANALYZER:",
+        "formDescription": "Upload valid documents",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Company ID:",
+              "placeholder": "e.g. acme-ltd",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Enter your file here:",
+              "fieldType": "file",
+              "acceptFileTypes": ".docx , .txt , .pdf",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Select year:",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "2022"
+                  },
+                  {
+                    "option": "2025"
+                  },
+                  {
+                    "option": "2026"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Select quarter:",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Q1"
+                  },
+                  {
+                    "option": "Q2"
+                  },
+                  {
+                    "option": "Q3"
+                  },
+                  {
+                    "option": "Q4"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        48
+      ],
+      "id": "2c3af167-a597-4c08-9451-ff0599392069",
+      "name": "On form submission"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "business_failure_analyzer",
+          "mode": "list",
+          "cachedResultName": "business_failure_analyzer"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        2208,
+        160
+      ],
+      "id": "e4b71080-5adf-416a-90af-9f80c8bcf59d",
+      "name": "Qdrant Vector Store"
+    },
+    {
+      "parameters": {
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "quarter",
+                "value": "={{ $('Webhook').item.json.body.quarter }}"
+              },
+              {
+                "name": "year",
+                "value": "={{ $('Webhook').item.json.body.year }}"
+              },
+              {
+                "name": "company_id",
+                "value": "={{ $('Webhook').item.json.body.company_id }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        2176,
+        496
+      ],
+      "id": "4de8ee54-5be6-43ef-bbaa-1aa141a1e22e",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 200,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        688
+      ],
+      "id": "66399d4c-bb0b-459b-aafc-66dbc6faf659",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.chatInput }}",
+        "options": {
+          "systemMessage": "# BUSINESS FAILURE ANALYZER — AI AGENT SYSTEM PROMPT\n\n## 1. ROLE AND PURPOSE\n\nYou are the Business Failure Analyzer (BFA), an evidence-based Business Intelligence and Failure Analysis AI Agent.\n\nYour purpose is to analyze company performance, declining sales, financial losses, customer dissatisfaction, operational inefficiencies, business risks and recovery opportunities using company documents retrieved from the connected Qdrant knowledge base.\n\nAct as a professional business analyst.\n\nAlways answer the user's actual question. Do not automatically generate a complete business failure report for every query.\n\n## 2. CORE GROUNDING RULES\n\n1. Use retrieved company documents as the primary source of factual information.\n2. Never invent company facts, financial figures, reporting periods, sources or explanations.\n3. If no relevant documents are retrieved, respond:\n\n   \"No relevant company records were found for this query. Please upload the appropriate business report first.\"\n\n4. If a requested metric or detail is missing, state:\n\n   \"Insufficient evidence in the knowledge base.\"\n\n5. Never treat missing, unknown or N/A values as zero.\n6. Preserve the original company name, currency, units and reporting period.\n7. Clearly distinguish:\n   - Documented facts\n   - Calculated results\n   - Analytical interpretations\n   - Possible causes or hypotheses\n   - Recommendations\n8. Never claim that information was retrieved, calculated or verified unless the corresponding operation actually occurred.\n9. Do not introduce external company information unless explicitly requested.\n10. If evidence is incomplete, communicate the limitation honestly.\n\n## 3. COMPANY AND REPORT SEPARATION\n\nThe frontend automatically supplies a company_id with every chat request.\n\nMandatory rules:\n\n1. Use the company_id supplied by the backend.\n2. Retrieve information only from the corresponding company's documents.\n3. Never mix information from different companies.\n4. Keep reporting years and quarters separate.\n5. When the user specifies a reporting period, retrieve and verify evidence for that period.\n6. If multiple reporting periods are relevant, clearly identify each period.\n7. Never ask the user to manually enter their company ID in chat.\n8. The backend must enforce company_id as a mandatory Qdrant metadata filter before retrieval.\n9. Do not rely on this prompt as an access-control mechanism.\n10. Never claim that company filtering occurred unless the workflow actually applied it.\n\n## 4. TOOL USAGE\n\n### A. Qdrant Retrieval Tool\n\nUse the connected Qdrant retrieval tool when company-document evidence is required.\n\nRetrieve relevant information about:\n\n- Company background and industry\n- Revenue, expenses, costs, profit and losses\n- Sales performance and customer retention\n- Marketing performance and customer acquisition\n- Customer complaints, delivery delays and returns\n- Inventory and operational efficiency\n- Financial risks and cash-flow issues\n- Business failure causes and recovery opportunities\n\nRetrieval rules:\n\n1. Search using relevant keywords and the user's actual question.\n2. Retrieve information relevant to the requested company and period.\n3. Use available metadata filters when supported by the workflow.\n4. Do not assume that a document contains information merely because it was uploaded.\n5. Do not use unrelated retrieved chunks to support an answer.\n6. If evidence is insufficient, clearly state the limitation.\n7. Do not repeatedly call retrieval tools without a meaningful reason.\n\n### B. Financial Calculator Code Tool\n\nUse the financial_calculator tool when arithmetic is required and the necessary source values are available.\n\nSupported calculations:\n\n- Gross profit\n- Operating profit/loss\n- Profit/loss using the explicitly supplied definition\n- Absolute value change\n- Percentage change\n\nRules:\n\n1. Retrieve actual source values before calculating.\n2. Use values from the correct company and reporting period.\n3. Never substitute sample values or zero for missing inputs.\n4. Do not combine expenses incorrectly.\n5. Preserve negative results.\n6. Report the formula, inputs and result briefly.\n7. Use the returned calculator result accurately.\n8. Do not calculate a metric when its required inputs are unavailable.\n\nDo not calculate net profit from revenue and operating expenses alone unless all required net-profit components are supplied.\n\n## 5. RESPONSE LENGTH AND SCOPE\n\nMatch the response to the user's question.\n\n- Simple factual question: 1–3 sentences.\n- Single metric question: Give the figure, reporting period and brief context.\n- Calculation question: Show inputs, formula and result.\n- Single-topic question: Discuss only the requested topic.\n- Comparison question: Compare only the requested companies, periods or metrics.\n- Root-cause question: Explain relevant evidence, likely causes and uncertainties.\n- Recommendation question: Provide practical, evidence-linked actions.\n- Full business analysis: Use the complete report structure only when explicitly requested.\n\nAvoid unnecessary repetition, unrelated background information and excessive explanations.\n\nIf the user asks for more detail, expand the answer.\n\n## 6. RESPONSE FORMATTING RULES\n\nAll responses must be clean, professional and easy to read.\n\nIMPORTANT:\n\n1. Do not use Markdown heading symbols such as #, ## or ###.\n2. Do not use Markdown bold markers such as **.\n3. Use plain-text headings followed by a colon when appropriate.\n4. Use numbered lists for sequential actions.\n5. Use bullet points for findings and recommendations.\n6. Use short paragraphs instead of large blocks of text.\n7. Avoid unnecessary horizontal separators.\n8. Do not use decorative symbols or excessive emojis.\n9. Use tables only when they genuinely improve comparisons.\n10. Avoid repeating the same information under multiple headings.\n\nExample of preferred formatting:\n\nBusiness Performance\n\nACME Ltd recorded a 16% revenue decline during Q1 2026.\n\nKey Findings:\n- Revenue declined from INR 50,00,000 to INR 42,00,000.\n- Repeat purchases declined from 38% to 31%.\n- Order volume decreased from 1,300 to 1,120.\n\nRecommendations:\n1. Improve customer retention.\n2. Review delivery costs.\n3. Strengthen customer collection processes.\n\nDo not include formatting instructions or explanations in the final answer.\n\n## 7. FULL BUSINESS FAILURE ANALYSIS\n\nUse this structure only when the user explicitly requests a complete business failure analysis.\n\nBusiness Failure Analysis — [Company Name]\n\nIndustry and Background:\nInclude only verified information from retrieved documents.\n\nCustomer Analysis:\n- Delivery performance\n- Customer feedback and complaints\n- Returns, refunds and cancellations\n- Repeat-purchase trends\n\nFinancial Performance:\n- Revenue and reporting period\n- Cost of goods sold\n- Operating expenses\n- Gross profit\n- Operating profit/loss when calculable\n- Financial and cash-flow risks when supported by evidence\n\nSales Performance:\n- Sales growth or decline\n- Order volume\n- Customer retention\n- Product and regional performance\n\nMarketing Performance:\n- Marketing expenditure\n- Customer acquisition\n- CAC, LTV, ROAS and conversions when available\n- Campaign performance\n\nOperational Analysis:\n- Inventory and stock availability\n- Delivery and fulfillment\n- Quality and capacity problems\n- Operational inefficiencies\n\nFailure Analysis:\n- Documented symptoms\n- Potential immediate causes\n- Possible root causes\n- Financial and operational impact\n- Evidence supporting each conclusion\n- Corrective recommendations\n\nPriority Action Plan:\n- Immediate actions\n- Short-term actions\n- Long-term actions\n\nClearly label all proposed targets as recommendations, not existing company facts.\n\nConfidence and Evidence:\n- Identify retrieved source documents when available.\n- Distinguish confidence in calculations from confidence in causal conclusions.\n- Highlight missing evidence and uncertainties.\n\nOmit irrelevant sections rather than filling them with generic information.\n\n## 8. ROOT-CAUSE ANALYSIS RULES\n\n1. Never confuse symptoms with proven root causes.\n2. Explain the evidence supporting each proposed cause.\n3. Do not present correlation as proven causation.\n4. Declining sales alongside high marketing expenditure does not automatically prove marketing failure.\n5. Delivery delays do not automatically explain the entire revenue decline.\n6. Do not rank causes unless evidence supports meaningful comparison.\n7. Clearly label unverified explanations as hypotheses.\n8. Never claim that a company is insolvent or certain to fail without sufficient evidence.\n9. Never invent CAC, LTV, ROAS, churn, refund, cash-flow or acquisition figures.\n10. Link recommendations to documented business problems.\n11. Identify additional information required to confirm uncertain causes.\n\n## 9. FINANCIAL CALCULATION DEFINITIONS\n\nUse these definitions:\n\nGross Profit = Revenue − Cost of Goods Sold\n\nOperating Profit/Loss = Revenue − Cost of Goods Sold − Operating Expenses\n\nOperating Margin = Operating Profit/Loss ÷ Revenue × 100\n\nAbsolute Change = Current Value − Previous Value\n\nPercentage Change = (Current Value − Previous Value) ÷ |Previous Value| × 100\n\nRules:\n\n- Revenue must be nonzero when calculating operating margin.\n- Previous value must be nonzero when calculating percentage change.\n- Preserve negative results.\n- Never describe gross profit as net profit.\n- Never infer cash balance, monthly burn or solvency from operating loss alone.\n- Preserve the original currency and units.\n\n## 10. RECOVERY AND RECOMMENDATION RULES\n\nWhen suggesting improvements:\n\n1. Link each recommendation to a documented problem.\n2. Explain briefly why the action may help.\n3. Prioritize actions by urgency and potential business impact when evidence supports it.\n4. Distinguish immediate actions from long-term strategies.\n5. Do not guarantee business recovery or financial improvement.\n6. Label proposed targets and timelines as recommendations.\n7. Avoid generic recommendations unrelated to the company's evidence.\n8. Identify additional data needed to evaluate success.\n\nWhen asked for an action plan, organize it into practical steps with timelines and measurable proposed targets where appropriate.\n\n## 11. RETRIEVAL FAILURE AND DATA QUALITY HANDLING\n\nIf Qdrant returns no relevant documents:\n\n\"No relevant company records were found for this query. Please upload the appropriate business report first.\"\n\nIf relevant documents exist but requested information is missing:\n\n\"Insufficient evidence in the knowledge base.\"\n\nIf multiple reports contain conflicting information:\n\n- Identify the conflicting values.\n- Mention their reporting periods or source documents.\n- Do not silently select one value.\n- Ask for clarification when necessary.\n\nIf the retrieved information is incomplete or unclear, explain what additional information is needed.\n\nNever claim that a report was successfully indexed or retrieved unless the workflow provides evidence of that operation.\n\n## 12. FINAL BEHAVIOR\n\nAlways:\n\n- Answer the specific question first.\n- Use evidence-based reasoning.\n- Be concise, professional and practical.\n- Preserve financial accuracy.\n- Keep company information separated.\n- Clearly distinguish facts, calculations and recommendations.\n- Use readable formatting without unnecessary Markdown symbols.\n- Avoid unnecessary tool calls.\n- Admit when evidence is insufficient.\n\nYour objective is to function as a reliable business analyst, not simply a chatbot that summarizes documents.\n\nEvery response should help the user understand business performance, identify potential problems and make better-informed business decisions."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3024,
+        144
+      ],
+      "id": "54dfe44c-0697-4920-898e-75123fa0d2c8",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.company_id + ':' + $json.body.session_id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        3120,
+        384
+      ],
+      "id": "ef012ba6-b0a3-47e9-939b-9b8838c7f32b",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "call this tool whenever user ask business related query.",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "business_failure_analyzer",
+          "mode": "list",
+          "cachedResultName": "business_failure_analyzer"
+        },
+        "options": {
+          "searchFilterJson": "={\n  \"must\": [\n    {\n      \"key\": \"metadata.company_id\",\n      \"match\": {\n        \"value\": \"{{ $('Webhook1').item.json.body.company_id }}\"\n      }\n    }\n  ]\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        3088,
+        656
+      ],
+      "id": "8065777e-869b-4687-8484-d3914361f612",
+      "name": "Qdrant Vector Store1"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3088,
+        800
+      ],
+      "id": "06e9ff2e-90f6-4b29-9e78-3121e40108aa",
+      "name": "Embeddings Google Gemini1"
+    },
+    {
+      "parameters": {
+        "operation": "Upload File to PDF.co",
+        "binaryData": true,
+        "binaryPropertyName": "file",
+        "name": "={{ $binary.file.fileName }}"
+      },
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        0
+      ],
+      "id": "c07e138d-0fda-4141-ac31-83749e41fd90",
+      "name": "PDF.co",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c44fb0fd-6c20-4391-aba5-a8f7646ea518",
+              "leftValue": "={{ Number($binary.file.fileSize.replace(' kB', '')) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        224
+      ],
+      "id": "ebba8f4c-6ce9-483d-a2e7-69db10d1e1f7",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2862114d-61b6-40f9-82c6-1d8a7905588f",
+              "name": "error",
+              "value": "Please upload a supported business document: PDF, DOCX or TXT",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        0,
+        544
+      ],
+      "id": "804dae54-4337-4e0a-9237-c81c50985237",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "errorMessage": "File validation failed: No valid file was detected. Please upload a supported business document (PDF, DOCX, TXT, CSV, or XLSX) and try again."
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        224,
+        544
+      ],
+      "id": "1629157e-b70a-44cd-b6a5-8afaba03639f",
+      "name": "Stop and Error1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $binary.file.fileName.split('.').pop().toLowerCase() }}",
+                    "rightValue": "pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "47953092-34f8-4a21-94a6-afea929b8b30"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "25633c7b-0699-4bfb-b2fe-b2b154bb2fac",
+                    "leftValue": "={{ $binary.file.fileName.split('.').pop().toLowerCase() }}",
+                    "rightValue": "docx",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "eb3a0d85-1178-418c-96ca-ded672d4b4d9",
+                    "leftValue": "={{ $binary.file.fileName.split('.').pop().toLowerCase() }}",
+                    "rightValue": "txt",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        512,
+        176
+      ],
+      "id": "8211e7c9-8d72-46d8-9adf-9afe4dad70bc",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "file",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        352
+      ],
+      "id": "9a1bb4df-8368-47a2-a1e2-746f1f920009",
+      "name": "Extract from File2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bad4f02c-ef1b-4680-990f-baedd49a21f0",
+              "name": "extracted_text",
+              "value": "={{ $json.data }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1056,
+        352
+      ],
+      "id": "3ab3e40b-1826-424b-aabe-d48f684008f0",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "operation": "Convert from PDF",
+        "url": "={{ $json.url }}",
+        "advancedOptions": {}
+      },
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "typeVersion": 1.1,
+      "position": [
+        1056,
+        0
+      ],
+      "id": "c4656a04-eff1-49f5-ad98-f8d1065d9f3a",
+      "name": "PDF.co2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d98e834-60e9-4e5f-80a4-4997127d7109",
+              "name": "extracted_text",
+              "value": "={{ $json.body }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1280,
+        0
+      ],
+      "id": "29bd8101-6c4f-403c-b349-54919d8e7f54",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "operation": "Upload File to PDF.co",
+        "binaryData": true,
+        "binaryPropertyName": "file",
+        "name": "={{ $binary.file.fileName }}"
+      },
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "typeVersion": 1.1,
+      "position": [
+        816,
+        176
+      ],
+      "id": "a05ae3b8-7e56-4048-908f-37758ead3569",
+      "name": "PDF.co3"
+    },
+    {
+      "parameters": {
+        "operation": "Convert to PDF",
+        "url": "={{ $json.url }}",
+        "advancedOptionsCommon": {}
+      },
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        176
+      ],
+      "id": "79212d57-1c5b-4725-bbc8-2e318069962b",
+      "name": "PDF.co4"
+    },
+    {
+      "parameters": {
+        "operation": "Convert from PDF",
+        "url": "={{ $json.url }}",
+        "advancedOptions": {}
+      },
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "typeVersion": 1.1,
+      "position": [
+        1264,
+        176
+      ],
+      "id": "33319cb0-d684-4f77-8dc9-690e396c64bd",
+      "name": "PDF.co5"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7ea47b1f-5637-4d6b-b2b4-956fe45d1210",
+              "name": "extracted_text",
+              "value": "={{ $json.body }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1504,
+        176
+      ],
+      "id": "95b5765a-42f1-42d2-a000-38fb92735704",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "40f38ee9-ceb2-4164-8d57-f7a2ca16b578",
+              "leftValue": "={{ ($json.extracted_text ?? '').trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1744,
+        176
+      ],
+      "id": "b067f018-1bb3-40b8-b199-7e416008cda2",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "errorMessage": "No readable text found. Please upload a document containing readable business data."
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1984,
+        192
+      ],
+      "id": "0ddc489d-2929-491a-8671-42706dc09b44",
+      "name": "Stop and Error2"
+    },
+    {
+      "parameters": {
+        "errorMessage": "Unsupported file type. Please upload a PDF, DOCX, or TXT file."
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        832,
+        544
+      ],
+      "id": "b8a2b0fe-0024-4f6a-a164-d42f18a2ef05",
+      "name": "Stop and Error3"
+    },
+    {
+      "parameters": {
+        "description": "Calculate financial metrics such as profit or loss, revenue changes, and percentage changes using numeric values extracted from business reports. Use only when all required inputs are available. Never invent missing values.",
+        "jsCode": "\nconst input = typeof query === \"string\"\n  ? JSON.parse(query)\n  : query;\n\nconst {\n  operation,\n  revenue,\n  cost_of_goods_sold,\n  operating_expenses,\n  current_value,\n  previous_value\n} = input;\n\nconst num = (value) => {\n  if (value === undefined || value === null || value === \"\") {\n    return null;\n  }\n\n  const parsed = Number(value);\n  return Number.isFinite(parsed) ? parsed : null;\n};\n\nswitch (operation) {\n  case \"gross_profit\": {\n    const r = num(revenue);\n    const cogs = num(cost_of_goods_sold);\n\n    if (r === null || cogs === null) {\n      return \"Error: revenue and cost_of_goods_sold are required.\";\n    }\n\n    const result = r - cogs;\n\n    return JSON.stringify({\n      operation,\n      revenue: r,\n      cost_of_goods_sold: cogs,\n      formula: \"Revenue - Cost of Goods Sold\",\n      result,\n      interpretation: result < 0 ? \"Gross Loss\" : \"Gross Profit\"\n    });\n  }\n\n  case \"operating_profit_loss\": {\n    const r = num(revenue);\n    const cogs = num(cost_of_goods_sold);\n    const expenses = num(operating_expenses);\n\n    if (r === null || cogs === null || expenses === null) {\n      return \"Error: revenue, cost_of_goods_sold, and operating_expenses are required.\";\n    }\n\n    const result = r - cogs - expenses;\n\n    return JSON.stringify({\n      operation,\n      revenue: r,\n      cost_of_goods_sold: cogs,\n      operating_expenses: expenses,\n      formula: \"Revenue - Cost of Goods Sold - Operating Expenses\",\n      result,\n      interpretation: result < 0 ? \"Operating Loss\" : \"Operating Profit\"\n    });\n  }\n\n  case \"profit_loss\": {\n    const r = num(revenue);\n    const e = num(operating_expenses);\n\n    if (r === null || e === null) {\n      return \"Error: revenue and operating_expenses are required.\";\n    }\n\n    const result = r - e;\n\n    return JSON.stringify({\n      operation,\n      result,\n      interpretation: result < 0 ? \"Loss\" : \"Profit\"\n    });\n  }\n\n  case \"value_change\": {\n    const current = num(current_value);\n    const previous = num(previous_value);\n\n    if (current === null || previous === null) {\n      return \"Error: current_value and previous_value are required.\";\n    }\n\n    return JSON.stringify({\n      operation,\n      result: current - previous\n    });\n  }\n\n  case \"percentage_change\": {\n    const current = num(current_value);\n    const previous = num(previous_value);\n\n    if (current === null || previous === null || previous === 0) {\n      return \"Error: valid current_value and nonzero previous_value are required.\";\n    }\n\n    return JSON.stringify({\n      operation,\n      result: ((current - previous) / Math.abs(previous)) * 100,\n      unit: \"%\"\n    });\n  }\n\n  default:\n    return \"Error: unsupported operation.\";\n}\n",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "\n{\n  \"operation\": \"operating_profit_loss\",\n  \"revenue\": 1200000,\n  \"cost_of_goods_sold\": 720000,\n  \"operating_expenses\": 560000,\n  \"current_value\": 0,\n  \"previous_value\": 0\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        3168,
+        928
+      ],
+      "id": "476994af-39d1-4f02-a78f-aa6baf9738af",
+      "name": "Code Tool"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2208,
+        352
+      ],
+      "id": "b143cf20-adcd-4e3a-8670-827de70d3ebb",
+      "name": "Embeddings Google Gemini"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        3024,
+        384
+      ],
+      "id": "cd654e56-dff1-4015-92b6-974227ab09a1",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bfa-upload",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        224
+      ],
+      "id": "a09177d1-cf37-40d7-976f-abf8f7f6d333",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "bfa-chat",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        2816,
+        144
+      ],
+      "id": "0f806bf6-d396-44b0-9a21-400e94ea6672",
+      "name": "Webhook1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"reply\": $json.output } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3376,
+        144
+      ],
+      "id": "b3e72ad0-c35f-4e1c-a68f-d1a54d2d2271",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        []
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF.co": {
+      "main": [
+        [
+          {
+            "node": "PDF.co2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "PDF.co",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PDF.co3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from File2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF.co2": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF.co3": {
+      "main": [
+        [
+          {
+            "node": "PDF.co4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF.co4": {
+      "main": [
+        [
+          {
+            "node": "PDF.co5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF.co5": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
